@@ -13,7 +13,12 @@ export interface Loan extends ICreateLoanDTO {
 
 export interface LoanFilters {
   roomId?: string;
+  instructorId?: string;
+  guardaId?: string;
 }
+
+// Alcance de propiedad: limita la consulta al guarda creador o al instructor asignado.
+export type LoanOwnership = Pick<LoanFilters, 'instructorId' | 'guardaId'>;
 
 export interface LoanRepository {
   create(input: ICreateLoanDTO): Promise<Loan>;
@@ -24,4 +29,5 @@ export interface LoanRepository {
     expectedStatus: LoanStatus,
     status: LoanStatus
   ): Promise<Loan | null>;
+  isActiveInstructor(id: string): Promise<boolean>;
 }

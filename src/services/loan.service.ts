@@ -3,6 +3,7 @@ import { DomainError } from '../errors/domain.error';
 import {
   Loan,
   LoanFilters,
+  LoanOwnership,
   LoanRepository
 } from '../repositories/loan.repository';
 
@@ -21,9 +22,17 @@ export class LoanService {
       );
     }
 
+    const instructorId = input.instructorId.toLowerCase();
+    if (!(await this.loanRepository.isActiveInstructor(instructorId))) {
+      throw new DomainError(
+        'VALIDATION_ERROR',
+        'El instructor seleccionado no existe o no está activo.'
+      );
+    }
+
     return this.loanRepository.create({
       roomId: input.roomId.toLowerCase(),
-      instructorId: input.instructorId.toLowerCase(),
+      instructorId,
       guardaId: input.guardaId.toLowerCase(),
       numeroPc: input.numeroPc
     });
@@ -37,11 +46,16 @@ export class LoanService {
       );
     }
     return this.loanRepository.findAll({
-      roomId: filters.roomId?.toLowerCase()
+      roomId: filters.roomId?.toLowerCase(),
+      instructorId: filters.instructorId,
+      guardaId: filters.guardaId
     });
   }
 
-  public async getLoanDetail(id: string): Promise<Loan> {
+  public async getLoanDetail(
+    id: string,
+    ownership: LoanOwnership = {}
+  ): Promise<Loan> {
     this.validateId(id);
     const loan = await this.loanRepository.findById(id);
     if (!loan) {
@@ -50,11 +64,22 @@ export class LoanService {
         `No existe un préstamo con identificador ${id}.`
       );
     }
+    if (
+      (ownership.instructorId && loan.instructorId !== ownership.instructorId) ||
+      (ownership.guardaId && loan.guardaId !== ownership.guardaId)
+    ) {
+      throw new DomainError(
+        'FORBIDDEN',
+        'No tienes permiso para consultar este préstamo.'
+      );
+    }
     return loan;
   }
 
-  public async acceptLoan(id: string): Promise<Loan> {
-    this.validateId(id);
+  // Solo el instructor asignado puede aceptar. Primero se comprueba la
+  // propiedad (403) y luego la transición atómica de estado (409).
+  public async acceptLoan(id: string, instructorId: string): Promise<Loan> {
+    await this.getLoanDetail(id, { instructorId });
     const updatedLoan = await this.loanRepository.updateStatus(
       id,
       'PENDIENTE_APROBACION',

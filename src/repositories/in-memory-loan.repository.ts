@@ -1,6 +1,9 @@
 import { ICreateLoanDTO } from '../dtos/loan.dto';
 import { Loan, LoanFilters, LoanRepository, LoanStatus } from './loan.repository';
 
+const sameId = (expected: string | undefined, actual: string): boolean =>
+  !expected || expected.toLowerCase() === actual.toLowerCase();
+
 // Adaptador de la Sesión 4. Se conserva para practicar sin base de datos:
 // basta con usarlo en src/container.ts en lugar de PrismaLoanRepository.
 export class InMemoryLoanRepository implements LoanRepository {
@@ -19,14 +22,23 @@ export class InMemoryLoanRepository implements LoanRepository {
     return { ...loan };
   }
 
+  // Sin tabla de usuarios en memoria, se acepta cualquier instructor indicado
+  // (o los IDs pasados al constructor, si se quieren simular instructores).
+  constructor(private readonly activeInstructorIds?: ReadonlySet<string>) {}
+
   public async findAll(filters: LoanFilters = {}): Promise<Loan[]> {
-    const normalizedRoomId = filters.roomId?.toLowerCase();
     return Array.from(this.loans.values())
       .filter(
         (loan) =>
-          !normalizedRoomId || loan.roomId.toLowerCase() === normalizedRoomId
+          sameId(filters.roomId, loan.roomId) &&
+          sameId(filters.instructorId, loan.instructorId) &&
+          sameId(filters.guardaId, loan.guardaId)
       )
       .map((loan) => ({ ...loan }));
+  }
+
+  public async isActiveInstructor(id: string): Promise<boolean> {
+    return this.activeInstructorIds?.has(id.toLowerCase()) ?? true;
   }
 
   public async findById(id: string): Promise<Loan | null> {

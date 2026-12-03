@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import app from './app';
 import { prisma } from './db/prisma';
+import { getJwtSecret } from './auth/jwt';
 
 const PORT = Number(process.env.PORT ?? 3000);
 
@@ -24,6 +25,8 @@ const disconnect = (): void => {
 };
 
 const startServer = async (): Promise<void> => {
+  // Falla rápido si JWT_SECRET falta o es corto (< 32 bytes).
+  getJwtSecret();
   // Falla rápido si PostgreSQL no está disponible.
   await prisma.$connect();
 
@@ -57,7 +60,7 @@ const startServer = async (): Promise<void> => {
 
 void startServer().catch((error: unknown) => {
   console.error(
-    'No se pudo iniciar ControlLabs o conectar con PostgreSQL. Revisa PGHOST, PGPORT, PGDATABASE, PGUSER, PGPASSWORD en .env y que el servidor esté activo.',
+    'No se pudo iniciar ControlLabs o conectar con PostgreSQL. Revisa JWT_SECRET, PGHOST, PGPORT, PGDATABASE, PGUSER, PGPASSWORD en .env y que el servidor esté activo.',
     describeStartupError(error)
   );
   process.exitCode = 1;
