@@ -27,7 +27,9 @@ const startServer = async (): Promise<void> => {
   // Falla rápido si PostgreSQL no está disponible.
   await prisma.$connect();
 
-  const server = app.listen(PORT, () => {
+  // Express 5 también llama a este callback cuando listen falla (p. ej. EADDRINUSE).
+  const server = app.listen(PORT, (error?: Error) => {
+    if (error) return;
     console.log(`🚀 Servidor ControlLabs corriendo en http://localhost:${PORT}`);
   });
 

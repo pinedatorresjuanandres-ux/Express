@@ -5,9 +5,11 @@ import environmentRoutes from './environment.routes';
 import equipmentRoutes from './equipment.routes';
 import incidentRoutes from './incident.routes';
 import dashboardRoutes from './dashboard.routes';
+import authRoutes from './auth.routes';
 
 const router = Router();
 
+router.use('/auth', authRoutes);
 router.use('/loans', loanRoutes);
 router.use('/users', userRoutes);
 router.use('/environments', environmentRoutes);

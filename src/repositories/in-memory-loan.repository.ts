@@ -7,6 +7,11 @@ export class InMemoryLoanRepository implements LoanRepository {
   private readonly loans = new Map<string, Loan>();
   private nextId = 1;
 
+  public async isActiveInstructor(_id: string): Promise<boolean> {
+    // Este adaptador no tiene usuarios; no puede validar destinatarios.
+    return false;
+  }
+
   public async create(input: ICreateLoanDTO): Promise<Loan> {
     const loan: Loan = {
       ...input,
@@ -24,7 +29,9 @@ export class InMemoryLoanRepository implements LoanRepository {
     return Array.from(this.loans.values())
       .filter(
         (loan) =>
-          !normalizedRoomId || loan.roomId.toLowerCase() === normalizedRoomId
+          (!normalizedRoomId || loan.roomId.toLowerCase() === normalizedRoomId) &&
+          (!filters.instructorId || loan.instructorId === filters.instructorId) &&
+          (!filters.guardaId || loan.guardaId === filters.guardaId)
       )
       .map((loan) => ({ ...loan }));
   }
