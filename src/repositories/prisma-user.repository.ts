@@ -1,6 +1,12 @@
-import { PrismaClient } from '@prisma/client';
+import { Prisma, PrismaClient } from '@prisma/client';
 import { isUserRole } from '../auth/roles';
-import { AuthUser, UserRepository } from './user.repository';
+import { DomainError } from '../errors/domain.error';
+import {
+  AuthUser,
+  CreateUserInput,
+  PublicUser,
+  UserRepository
+} from './user.repository';
 
 export class PrismaUserRepository implements UserRepository {
   constructor(private readonly database: PrismaClient) {}
@@ -20,5 +26,23 @@ export class PrismaUserRepository implements UserRepository {
       activo: user.activo,
       passwordHash: user.passwordHash
     };
+  }
+
+  public async create(input: CreateUserInput): Promise<PublicUser> {
+    try {
+      const user = await this.database.user.create({
+        data: input,
+        select: { id: true, email: true, nombre: true, rol: true, activo: true, createdAt: true }
+      });
+      return { ...user, rol: input.rol };
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        throw new DomainError('CONFLICT', 'Ya existe un usuario con ese correo.');
+      }
+      throw error;
+    }
   }
 }

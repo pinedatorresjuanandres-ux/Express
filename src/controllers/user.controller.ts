@@ -1,4 +1,6 @@
 import { Request, Response } from 'express';
+import { userService } from '../auth-container';
+import { ICreateUserDTO } from '../dtos/user.dto';
 
 export class UserController {
   public static getUsers = (req: Request, res: Response): void => {
@@ -9,12 +11,13 @@ export class UserController {
     });
   };
 
-  public static createUser = (req: Request, res: Response): void => {
-    // TODO: llamar al servicio con req.body (estudiante, docente o administrador) y responder 201 con el usuario creado.
-    res.status(501).json({
-      success: false,
-      message: 'El registro de usuarios todavía no está implementado.'
-    });
+  // Express 5 envía al globalErrorHandler cualquier rechazo (p. ej. correo duplicado -> 409).
+  public static createUser = async (
+    req: Request<Record<string, string>, unknown, ICreateUserDTO>,
+    res: Response
+  ): Promise<void> => {
+    const user = await userService.createUser(req.body);
+    res.status(201).json({ success: true, data: user });
   };
 
   public static getUserById = (req: Request, res: Response): void => {
